@@ -1,94 +1,76 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import ToDoItem from "../components/ToDoItem";
 
-export default function ToDo() {
-  const [data, setData] = useState([]);
+
+export default function Todo() {
+  const [todos, setTodos] = useState([]);
   const [newTodo, setNewTodo] = useState("");
 
-  // **GET: todos**
   useEffect(() => {
-    fetch("https://jsonplaceholder.typicode.com/todos?_limit=30")
+    fetch("/api/todos")
       .then((res) => res.json())
-      .then((todos) => setData(todos))
-      .catch((err) => console.error(err));
-
+      .then((data) => setTodos(data));
   }, []);
 
-  // **POST: yeni item**
   const addTodo = async () => {
     if (!newTodo.trim()) return;
-
-    const newItem = {
-      title: newTodo,
-      completed: false,
-    };
-
-    const res = await fetch("https://jsonplaceholder.typicode.com/todos", {
+    const res = await fetch("/api/todos", {
       method: "POST",
-      body: JSON.stringify(newItem),
-      headers: {
-        "Content-Type": "application/json",
-      },
+      body: JSON.stringify({ text: newTodo }),
+      headers: { "Content-Type": "application/json" },
     });
-
-    const createdTodo = await res.json();
-    console.log("API POST RESPONSE:", createdTodo);
-
-    // **local state-ə əlavə edirik**
-    setData((prev) => [...prev, { ...createdTodo, id: Date.now() }]);
-
+    const todo = await res.json();
+    setTodos((prev) => [...prev, todo]);
     setNewTodo("");
   };
 
-  // **DELETE**
   const deleteItem = async (id) => {
-    await fetch(`https://jsonplaceholder.typicode.com/todos/${id}`, {
+    await fetch("/api/todos", {
       method: "DELETE",
+      body: JSON.stringify({ id }),
+      headers: { "Content-Type": "application/json" },
     });
-
-    setData((prev) => prev.filter((todo) => todo.id !== id));
+    setTodos((prev) => prev.filter((todo) => todo.id !== id));
   };
 
-  // **EDIT**
-  const editItem = async (id, newTitle) => {
-    await fetch(`https://jsonplaceholder.typicode.com/todos/${id}`, {
+  const editItem = async (id, newText) => {
+    await fetch("/api/todos", {
       method: "PUT",
-      body: JSON.stringify({
-        title: newTitle,
-        completed: false,
-      }),
-      headers: {
-        "Content-Type": "application/json",
-      },
+      body: JSON.stringify({ id, text: newText }),
+      headers: { "Content-Type": "application/json" },
     });
-    setData((prev) =>
-      prev.map((todo) =>
-        todo.id === id ? { ...todo, title: newTitle } : todo
-      )
+    setTodos((prev) =>
+      prev.map((todo) => (todo.id === id ? { ...todo, text: newText } : todo))
     );
   };
 
   return (
     <div className="todo">
-      <h1>To Do List</h1>
-      <input
-        value={newTodo}
-        onChange={(e) => setNewTodo(e.target.value)}
-      />
+      <h2>Todo List</h2>
 
-      <button className="button-7" onClick={addTodo}>
-        Add To Do
-      </button>
-
-      {data.map((todo) => (
-        <ToDoItem
-          key={todo.id}
-          todo={todo}
-          deleteItem={deleteItem}
-          editItem={editItem}
+      <div>
+        <input
+          type="text"
+          value={newTodo}
+          onChange={(e) => setNewTodo(e.target.value)}
+          placeholder="Yeni todo yaz"
         />
-      ))}
+        <button onClick={addTodo} className="button-7">
+          Əlavə et
+        </button>
+      </div>
+
+      <div>
+        {todos.map((todo) => (
+          <ToDoItem
+            key={todo.id}
+            todo={todo}
+            deleteItem={deleteItem}
+            editItem={editItem}
+          />
+        ))}
+      </div>
     </div>
   );
 }

@@ -1,13 +1,32 @@
 "use client";
 import React from "react";
 
-const ToDoItem = ({ todo, deleteItem, editItem, newTitle }) => {
-  const [editText, setEditText] = React.useState(todo.title);
+const ToDoItem = ({ todo, deleteItem, editItem }) => {
+  const [editText, setEditText] = React.useState(todo.text);
+  const [completed, setCompleted] = React.useState(todo.completed);
+
+  const toggleCompleted = async () => {
+    const res = await fetch("/api/todos", {
+      method: "PATCH",
+      body: JSON.stringify({ id: todo.id }),
+      headers: { "Content-Type": "application/json" },
+    });
+    if (res.ok) setCompleted(!completed);
+  };
+
+  const saveEdit = async () => {
+    await editItem(todo.id, editText);
+  };
 
   return (
     <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-      <input type="checkbox" defaultChecked={todo?.completed} />
-      <p>{todo?.title}</p>
+      <input
+        type="checkbox"
+        checked={completed}
+        onChange={toggleCompleted}
+        style={{ width: "20px", height: "20px" }}
+      />
+      <p style={{ margin: 0 }}>{todo.text}</p>
       <input
         type="text"
         value={editText}
@@ -16,7 +35,7 @@ const ToDoItem = ({ todo, deleteItem, editItem, newTitle }) => {
       <button className="button-8" onClick={() => deleteItem(todo.id)}>
         Delete
       </button>
-      <button className="button-9" onClick={() => editItem(todo.id, editText)}>
+      <button className="button-8" onClick={saveEdit}>
         Edit
       </button>
     </div>
